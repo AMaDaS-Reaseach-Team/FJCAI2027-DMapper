@@ -15,7 +15,7 @@ The records in `results/` were produced with Python 3.10.12 and the versions in 
     python DMapper.py --experiment all --headless --output-dir results_new
 
 Single experiments: `--experiment` with one of `baseline`, `sample-size`, `perturbation`,
-`two-part`, `iris`, `failure`.
+`two-part`, `iris`, `failure`, `disconnected`.
 
 ## Seed schedule
 
@@ -35,6 +35,7 @@ so all requested ratios are evaluated on the same 30 graphs per graph size.
 | Controlled failures | `failure_modes_raw.csv` |
 | Table II, stratification | `stratification/stratification_paired_raw.csv` |
 | Iris | `iris_feasibility_summary.csv` |
+| Disconnected targets (30 runs) | `disconnected_targets_raw.csv` |
 
 Runtimes depend on the machine and will differ from those in the paper.
 A few secondary diagnostic columns (capacity deficits, EM iteration counts) can also differ slightly across platforms.

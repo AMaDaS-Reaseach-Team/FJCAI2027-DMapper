@@ -4739,11 +4739,48 @@ def write_reproducibility_manifest(experiment, smoke=False):
 
 
 # Command-line entry point
+def run_disconnected_targets(graph_sizes=(20, 60, 100), graphs_per_size=10):
+    """Disconnected bipartite targets: 2-3 components plus 2-4 isolated vertices (placed in L1)."""
+    rows = []
+    for total in graph_sizes:
+        for graph_id in range(graphs_per_size):
+            seed = BASE_SEED + 6_000_000 + total * 10_000 + graph_id
+            rng = random.Random(seed)
+            n_components = 2 + graph_id % 2
+            n_isolated = rng.randint(2, 4)
+            remaining = total - n_isolated
+            sizes = [remaining // n_components] * n_components
+            sizes[0] += remaining - sum(sizes)
+
+            vertices, edges, levels = [], [], {}
+            for component, size in enumerate(sizes):
+                v, e, component_levels, _ = generate_graph_for_vertex_size(
+                    size, seed=seed + component, max_levels=min(MAX_LEVELS, size)
+                )
+                names = {x: f'v{len(vertices) + i + 1}' for i, x in enumerate(v)}
+                vertices += [names[x] for x in v]
+                edges += [tuple(sorted((names[a], names[b]))) for a, b in e]
+                levels.update({names[x]: component_levels[x] for x in v})
+            for _ in range(n_isolated):
+                isolated = f'v{len(vertices) + 1}'
+                vertices.append(isolated)
+                levels[isolated] = 1
+
+            result = run_fixed_graph_realization(vertices, sorted(edges), levels, seed)
+            rows.append({'|V|': total, 'graph_id': graph_id, 'graph_seed': seed,
+                         'components': n_components, 'isolated_vertices': n_isolated, **result})
+            print(f"|V|={total} graph={graph_id + 1}/{graphs_per_size} success={result['realization_success']}")
+
+    records = pd.DataFrame(rows)
+    records.to_csv('disconnected_targets_raw.csv', index=False)
+    return records
+
+
 def main():
     global RUN_IRIS_EXPERIMENT, RUN_SAMPLE_SIZE, RUN_PERTURBATION_ROBUSTNESS
     global RUN_FINITE_BEHAVIOR, RUN_FAILURE_MODE_ANALYSIS
     parser = argparse.ArgumentParser(description='D-Mapper graph realization experiments')
-    parser.add_argument('--experiment', choices=['all', 'baseline', 'sample-size', 'perturbation', 'two-part', 'finite', 'iris', 'failure', 'manifest'], default='all')
+    parser.add_argument('--experiment', choices=['all', 'baseline', 'sample-size', 'perturbation', 'two-part', 'finite', 'iris', 'failure', 'disconnected', 'manifest'], default='all')
     parser.add_argument('--output-dir', type=Path)
     parser.add_argument('--baseline-csv', type=Path, help='Existing raw baseline CSV for the finite analysis')
     parser.add_argument('--headless', action='store_true', help='Save figures without opening windows')
@@ -4758,6 +4795,7 @@ def main():
         if experiment == 'all':
             run_reference_suite()
             run_two_part_comparison()
+            run_disconnected_targets()
         elif experiment == 'baseline':
             RUN_IRIS_EXPERIMENT = RUN_SAMPLE_SIZE = RUN_PERTURBATION_ROBUSTNESS = False
             RUN_FINITE_BEHAVIOR = RUN_FAILURE_MODE_ANALYSIS = False
@@ -4772,6 +4810,8 @@ def main():
             if baseline_csv is None:
                 parser.error('--baseline-csv is required for the finite analysis.')
             run_finite_behavior_analysis(pd.read_csv(baseline_csv))
+        elif experiment == 'disconnected':
+            run_disconnected_targets()
         elif experiment == 'iris':
             run_iris_feasibility_experiment()
         elif experiment == 'failure':
