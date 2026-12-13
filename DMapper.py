@@ -101,32 +101,29 @@ IRIS_REQUIRED_LEVELS = 5
 IRIS_SEED = 314159
 
 
-RUN_P1_SAMPLE_SIZE_STRESS = True
-RUN_P1_PERTURBATION_ROBUSTNESS = True
+RUN_SAMPLE_SIZE = True
+RUN_PERTURBATION_ROBUSTNESS = True
 
-P1_SAMPLE_GRAPH_SIZES = [20, 40, 60, 80, 100]
-P1_SAMPLE_RATIOS = [0.50, 0.75, 0.90, 1.00, 1.25, 1.50, 2.00]
-P1_SAMPLE_RUNS_PER_PAIR = 30
+SAMPLE_SIZE_GRAPH_SIZES = [20, 40, 60, 80, 100]
+SAMPLE_SIZE_RATIOS = [0.50, 0.75, 0.90, 1.00, 1.25, 1.50, 2.00]
+SAMPLE_SIZE_RUNS_PER_PAIR = 30
 
-P1_PERTURBATION_GRAPH_SIZES = [20, 40, 60, 80, 100]
-P1_ETA_VALUES = [1e-5, 1e-4, 1e-3, 5e-3, 1e-2, 2e-2, 5e-2, 1e-1]
-P1_PERTURBATION_SEEDS_PER_ETA = 30
-
-P1_BFS_GRAPH_SIZES = [20, 60, 100]
-P1_BFS_GRAPHS_PER_SIZE = 10
-P1_BFS_MAX_ROOTS_PER_GRAPH = 30
+PERTURBATION_GRAPH_SIZES = [20, 40, 60, 80, 100]
+ETA_VALUES = [1e-5, 1e-4, 1e-3, 5e-3, 1e-2, 2e-2, 5e-2, 1e-1]
+PERTURBATION_SEEDS_PER_ETA = 30
 
 
-RUN_P2_FINITE_BEHAVIOR = True
-RUN_P2_FAILURE_MODE_ANALYSIS = True
+
+RUN_FINITE_BEHAVIOR = True
+RUN_FAILURE_MODE_ANALYSIS = True
 
 
-P2_D0_VALUES = [2.5, 3.0, 4.0]
-P2_DELTA_D_VALUES = [0.25, 0.5, 1.0, 2.0]
+D0_GRID = [2.5, 3.0, 4.0]
+DELTA_D_GRID = [0.25, 0.5, 1.0, 2.0]
 
 
-P2_FAILURE_GRAPH_SIZES = P1_BFS_GRAPH_SIZES
-P2_FAILURE_RUNS_PER_SIZE = P1_BFS_GRAPHS_PER_SIZE
+FAILURE_GRAPH_SIZES = [20, 60, 100]
+FAILURE_RUNS_PER_SIZE = 10
 
 
 # Graph generation and stratification
@@ -196,7 +193,7 @@ def count_edges_between_levels(edges, levels):
 
         if abs(level_u - level_v) != 1:
             raise RuntimeError(
-                f'Cạnh ({u}, {v}) không nối hai level liên tiếp.'
+                f'Edge ({u}, {v}) does not join consecutive levels.'
             )
 
         j = min(level_u, level_v)
@@ -260,10 +257,10 @@ def generate_graph_for_vertex_size(
     extra_edge_probability=0.05
 ):
     if n_vertices < min_levels:
-        raise ValueError('Số đỉnh phải >= số level tối thiểu.')
+        raise ValueError('The number of vertices must be >= the minimum number of levels.')
 
     if not 0.0 <= extra_edge_probability <= 1.0:
-        raise ValueError('extra_edge_probability phải thuộc [0,1].')
+        raise ValueError('extra_edge_probability must lie in [0,1].')
 
     rng = random.Random(seed)
     k_upper = min(max_levels, n_vertices)
@@ -330,7 +327,7 @@ def generate_graph_for_vertex_size(
         return vertices, edges, levels, root
 
     raise RuntimeError(
-        f'Không sinh được graph hợp lệ với |V|={n_vertices}.'
+        f'Could not generate a valid graph with |V|={n_vertices}.'
     )
 
 
@@ -448,7 +445,7 @@ def evaluate_gmm_geometry(data_R, means, sigmas):
     }
 
 
-def run_algorithm_2(
+def run_canonical_search(
     k,
     D0=3.0,
     delta_D=1.0,
@@ -458,11 +455,11 @@ def run_algorithm_2(
     random_state=None
 ):
     if k < 2:
-        raise ValueError('Algorithm 2 yêu cầu k >= 2.')
+        raise ValueError('The canonical search requires k >= 2.')
     if D0 <= 2:
-        raise ValueError('D0 phải lớn hơn 2.')
+        raise ValueError('D0 must be greater than 2.')
     if delta_D <= 0:
-        raise ValueError('delta_D phải lớn hơn 0.')
+        raise ValueError('delta_D must be greater than 0.')
 
     D = float(D0)
     history_rows = []
@@ -557,16 +554,16 @@ def run_algorithm_2(
         D += delta_D
 
     raise RuntimeError(
-        f'Algorithm 2 chưa hội tụ sau {max_outer_iterations} vòng lặp.'
+        f'The canonical search did not converge after {max_outer_iterations} iterations.'
     )
 
 
 # Packet expansion
 def make_symmetric_offsets(M, rho):
     if M < 1:
-        raise ValueError('M phải >= 1.')
+        raise ValueError('M must be >= 1.')
     if rho <= 0:
-        raise ValueError('rho phải > 0.')
+        raise ValueError('rho must be > 0.')
 
     if M == 1:
         return np.array([0.0], dtype=float)
@@ -575,18 +572,18 @@ def make_symmetric_offsets(M, rho):
     offsets = offsets - np.mean(offsets)
 
     if not np.all(np.abs(offsets) < rho):
-        raise RuntimeError('Các perturbation chưa thỏa |delta| < rho.')
+        raise RuntimeError('Perturbations do not satisfy |delta| < rho.')
     if len(np.unique(offsets)) != M:
-        raise RuntimeError('Các perturbation trong packet chưa distinct.')
+        raise RuntimeError('Perturbations within a packet are not distinct.')
 
     return offsets
 
 
 def make_random_zero_sum_offsets(M, rho, rng):
     if M < 1:
-        raise ValueError('M phải >= 1.')
+        raise ValueError('M must be >= 1.')
     if rho <= 0:
-        raise ValueError('rho phải > 0.')
+        raise ValueError('rho must be > 0.')
 
     if M == 1:
         return np.array([0.0], dtype=float)
@@ -609,7 +606,7 @@ def make_random_zero_sum_offsets(M, rho, rng):
             return offsets.astype(float)
 
     raise RuntimeError(
-        'Không sinh được perturbation ngẫu nhiên distinct có tổng bằng 0.'
+        'Could not generate distinct zero-sum random perturbations.'
     )
 
 
@@ -640,7 +637,7 @@ def build_expanded_projection(
 ):
     if perturbation_mode not in {'deterministic', 'random'}:
         raise ValueError(
-            "perturbation_mode phải là 'deterministic' hoặc 'random'."
+            "perturbation_mode must be 'deterministic' or 'random'."
         )
 
     rng = np.random.default_rng(random_state)
@@ -694,10 +691,10 @@ def build_expanded_projection(
     x_values = projection_df['x_value'].to_numpy(dtype=float)
 
     if len(x_values) != 3 * k * M:
-        raise RuntimeError('Kích thước X_rho(D) không bằng 3kM.')
+        raise RuntimeError('The size of X_rho(D) is not 3kM.')
 
     if np.any(np.diff(x_values) <= NUMERICAL_TOLERANCE):
-        raise RuntimeError('Các projected values trong X_rho(D) chưa distinct.')
+        raise RuntimeError('Projected values in X_rho(D) are not distinct.')
 
     return projection_df
 
@@ -716,13 +713,13 @@ def adaptive_quantile_selection(
     k = len(means)
 
     if k < 2:
-        raise ValueError('AQS yêu cầu k >= 2.')
+        raise ValueError('AQS requires k >= 2.')
     if len(sigmas) != k:
-        raise ValueError('Số mu phải bằng số sigma.')
+        raise ValueError('The numbers of means and standard deviations must match.')
     if np.any(sigmas <= 0):
-        raise ValueError('Mọi sigma_i phải > 0.')
+        raise ValueError('Every sigma_i must be > 0.')
     if not np.all(np.diff(means) > 0):
-        raise ValueError('Các mu_i phải tăng nghiêm ngặt.')
+        raise ValueError('The means mu_i must be strictly increasing.')
 
     Z = compute_z_values(data_R, means)
 
@@ -730,7 +727,7 @@ def adaptive_quantile_selection(
         np.all(Z[:-1] < means)
         and np.all(means < Z[1:])
     ):
-        raise ValueError('Không thỏa z_(i-1) < mu_i < z_i.')
+        raise ValueError('The condition z_(i-1) < mu_i < z_i is violated.')
 
     for m in range(1, max_iterations + 1):
         tentative_starts = np.empty(k)
@@ -755,7 +752,7 @@ def adaptive_quantile_selection(
         p = float(np.min(p_components))
 
         if not np.isfinite(p) or p <= 0:
-            raise FloatingPointError('p bằng 0 hoặc không hữu hạn.')
+            raise FloatingPointError('p is zero or not finite.')
 
         quantile_radius = norm.isf(p / 2.0)
         starts = means - quantile_radius * sigmas
@@ -778,7 +775,7 @@ def adaptive_quantile_selection(
 
             if not (z_in_left_interval and z_in_right_interval):
                 raise RuntimeError(
-                    'Các khoảng liên tiếp chưa cùng chứa z_i.'
+                    'Consecutive intervals do not both contain z_i.'
                 )
 
             return {
@@ -791,7 +788,7 @@ def adaptive_quantile_selection(
             }
 
     raise RuntimeError(
-        f'AQS chưa hội tụ sau {max_iterations} vòng lặp.'
+        f'AQS did not converge after {max_iterations} iterations.'
     )
 
 
@@ -909,9 +906,9 @@ def build_feasible_expanded_projection(
     random_state=None
 ):
     if M < 1:
-        raise ValueError('M phải >= 1.')
+        raise ValueError('M must be >= 1.')
     if not 0.0 < rho_shrink_factor < 1.0:
-        raise ValueError('rho_shrink_factor phải thuộc (0,1).')
+        raise ValueError('rho_shrink_factor must lie in (0,1).')
 
     D = float(canonical_result['D'])
     canonical_Z = np.asarray(canonical_result['Z0'], dtype=float)
@@ -985,11 +982,11 @@ def build_feasible_expanded_projection(
 
                 if not boundary_packets_valid:
                     failure_reason = (
-                        'Boundary packet chưa nằm hoàn toàn trong overlap.'
+                        'A boundary packet is not entirely inside its overlap.'
                     )
                 elif not cover_memberships_valid:
                     failure_reason = (
-                        'Projected dataset có interval membership không hợp lệ.'
+                        'The projected dataset has invalid interval memberships.'
                     )
 
             except Exception as error:
@@ -1042,7 +1039,7 @@ def build_feasible_expanded_projection(
         rho *= rho_shrink_factor
 
     raise RuntimeError(
-        f'Không tìm được rho khả thi sau {max_rho_attempts} lần thử.'
+        f'No feasible rho found after {max_rho_attempts} attempts.'
     )
 
 
@@ -1202,17 +1199,17 @@ def evaluate_fixed_expanded_projection(
     if not cover_memberships_valid:
         result['failure_stage'] = 'cover_membership'
         result['failure_reason'] = (
-            'Projected dataset có interval membership không hợp lệ.'
+            'The projected dataset has invalid interval memberships.'
         )
     elif not boundary_packets_valid:
         result['failure_stage'] = 'boundary_packet_containment'
         result['failure_reason'] = (
-            'Boundary packet chưa nằm hoàn toàn trong overlap.'
+            'A boundary packet is not entirely inside its overlap.'
         )
     elif not center_packets_exclusive:
         result['failure_stage'] = 'center_packet_exclusivity'
         result['failure_reason'] = (
-            'Center packet không còn nằm hoàn toàn trong exclusive core.'
+            'A center packet is no longer entirely inside its exclusive core.'
         )
 
     return result
@@ -1223,7 +1220,7 @@ def compute_standardized_mean_scores(coordinates):
     coordinates = np.asarray(coordinates, dtype=float)
 
     if coordinates.ndim != 2:
-        raise ValueError('coordinates phải là ma trận hai chiều.')
+        raise ValueError('coordinates must be a two-dimensional array.')
 
     feature_means = np.mean(coordinates, axis=0)
     feature_stds = np.std(coordinates, axis=0, ddof=0)
@@ -1246,7 +1243,7 @@ def assign_rank_based_filter(coordinates, projection_df):
     n_points = len(coordinates)
 
     if len(projection_df) != n_points:
-        raise ValueError('Số projected values phải bằng số điểm của Y.')
+        raise ValueError('The number of projected values must equal the number of points in Y.')
 
     g_scores, feature_means, feature_stds = (
         compute_standardized_mean_scores(coordinates)
@@ -1329,7 +1326,7 @@ def build_Y_dataframe(coordinates, projection_df, point_prefix='y'):
 
     if Y_df['f_value'].nunique() != len(Y_df):
         raise RuntimeError(
-            'Filter f chưa ánh xạ Y bijectively tới projected values distinct.'
+            'The filter f does not map Y bijectively onto distinct projected values.'
         )
 
     return Y_df
@@ -1337,11 +1334,11 @@ def build_Y_dataframe(coordinates, projection_df, point_prefix='y'):
 
 def generate_synthetic_dataset_Y(n_Y, dim, projection_df, seed=None):
     if n_Y < 1:
-        raise ValueError('Số điểm Y phải lớn hơn 0.')
+        raise ValueError('The number of points in Y must be greater than 0.')
     if dim < 1:
-        raise ValueError('Số chiều phải >= 1.')
+        raise ValueError('The dimension must be >= 1.')
     if len(projection_df) != n_Y:
-        raise ValueError('|X_rho(D)| phải bằng |Y|.')
+        raise ValueError('|X_rho(D)| must equal |Y|.')
 
     rng_numpy = np.random.default_rng(seed)
     coordinates = rng_numpy.normal(
@@ -1363,7 +1360,7 @@ def generate_iris_dataset_Y(projection_df):
 
     if len(projection_df) != len(coordinates):
         raise ValueError(
-            'Iris có 150 observations, do đó |X_rho(D)| phải bằng 150.'
+            'Iris has 150 observations, so |X_rho(D)| must equal 150.'
         )
 
     return build_Y_dataframe(
@@ -1385,27 +1382,27 @@ def filter_function_f(Y_df):
     missing_columns = required_columns.difference(Y_df.columns)
     if missing_columns:
         raise ValueError(
-            'Y_df thiếu các cột: ' + ', '.join(sorted(missing_columns))
+            'Y_df is missing columns: ' + ', '.join(sorted(missing_columns))
         )
 
     lens = Y_df['f_value'].astype(float).to_numpy()
 
     if not np.all(np.isfinite(lens)):
-        raise RuntimeError('f(y) chứa NaN hoặc inf.')
+        raise RuntimeError('f(y) contains NaN or inf.')
     if len(np.unique(lens)) != len(lens):
-        raise RuntimeError('Các giá trị f(y) phải distinct.')
+        raise RuntimeError('The values f(y) must be distinct.')
 
     ranks = Y_df['filter_rank'].astype(int).to_numpy()
     expected_ranks = np.arange(1, len(Y_df) + 1)
 
     if not np.array_equal(np.sort(ranks), expected_ranks):
-        raise RuntimeError('filter_rank không phải hoán vị của 1,...,|Y|.')
+        raise RuntimeError('filter_rank is not a permutation of 1,...,|Y|.')
 
     rank_order = np.argsort(ranks, kind='stable')
     ordered_filter_values = lens[rank_order]
 
     if np.any(np.diff(ordered_filter_values) <= NUMERICAL_TOLERANCE):
-        raise RuntimeError('h chưa bảo toàn thứ tự nghiêm ngặt.')
+        raise RuntimeError('h does not preserve the strict order.')
 
     return lens
 
@@ -1415,11 +1412,11 @@ def build_quantile_cover_from_p(p, means, sigmas):
     sigmas = np.asarray(sigmas, dtype=float)
 
     if len(means) != len(sigmas):
-        raise ValueError('Số mean phải bằng số sigma.')
+        raise ValueError('The numbers of means and standard deviations must match.')
     if np.any(sigmas <= 0):
-        raise ValueError('Mọi sigma_i phải > 0.')
+        raise ValueError('Every sigma_i must be > 0.')
     if not 0.0 < p < 1.0:
-        raise ValueError('p phải thuộc (0,1).')
+        raise ValueError('p must lie in (0,1).')
 
     quantile_radius = norm.isf(p / 2.0)
     starts = means - quantile_radius * sigmas
@@ -1434,7 +1431,7 @@ def orient_edge_by_levels(edge, levels):
 
     if abs(level_u - level_v) != 1:
         raise ValueError(
-            f'Cạnh {edge} không nối hai level liên tiếp.'
+            f'Edge {edge} does not join consecutive levels.'
         )
 
     if level_u < level_v:
@@ -1460,15 +1457,15 @@ def compute_interval_memberships(lens, starts, ends, tolerance=1e-12):
 
         if len(memberships) == 0:
             raise RuntimeError(
-                'Có projected point không thuộc interval nào.'
+                'A projected point belongs to no interval.'
             )
         if len(memberships) > 2:
             raise RuntimeError(
-                'Có projected point thuộc hơn hai interval.'
+                'A projected point belongs to more than two intervals.'
             )
         if len(memberships) == 2 and memberships[1] != memberships[0] + 1:
             raise RuntimeError(
-                'Có projected point thuộc hai interval không liên tiếp.'
+                'A projected point belongs to two non-consecutive intervals.'
             )
 
         memberships_by_index.append(memberships)
@@ -1494,11 +1491,11 @@ def target_aware_pullback_partition(
 
     if edge_candidate_mode not in {'boundary_packet', 'all_overlap'}:
         raise ValueError(
-            "edge_candidate_mode phải là 'boundary_packet' hoặc 'all_overlap'."
+            "edge_candidate_mode must be 'boundary_packet' or 'all_overlap'."
         )
 
     if max(levels.values()) != k:
-        raise ValueError('Số interval phải bằng số BFS level.')
+        raise ValueError('The number of intervals must equal the number of BFS levels.')
 
     memberships_by_index = compute_interval_memberships(
         lens=lens,
@@ -1566,9 +1563,9 @@ def target_aware_pullback_partition(
 
         if len(candidate_points) < len(target_edges):
             raise RuntimeError(
-                f'Overlap I_{level} cap I_{level + 1} chỉ có '
+                f'Overlap of I_{level} and I_{level + 1} has only '
                 f'{len(candidate_points)} candidate points, '
-                f'nhưng cần {len(target_edges)} edge witnesses.'
+                f'but {len(target_edges)} edge witnesses are required.'
             )
 
         for edge, point_index in zip(target_edges, candidate_points):
@@ -1639,8 +1636,8 @@ def target_aware_pullback_partition(
 
                 if not candidate_edges:
                     raise RuntimeError(
-                        f'Không có target edge giữa level '
-                        f'{left_level} và {right_level}.'
+                        f'No target edge between level '
+                        f'{left_level} and {right_level}.'
                     )
 
                 counter = fallback_edge_counter[left_level]
@@ -1695,7 +1692,7 @@ def target_aware_pullback_partition(
 
     if empty_clusters:
         raise RuntimeError(
-            'Có cluster rỗng: ' + ', '.join(empty_clusters)
+            'Empty clusters: ' + ', '.join(empty_clusters)
         )
 
     assignment_df = pd.DataFrame(assignment_rows)
@@ -1719,12 +1716,12 @@ def target_aware_pullback_partition(
 
         if expected_points != actual_points:
             raise RuntimeError(
-                f'Partition tại I_{interval_index} chưa phủ đúng pullback set.'
+                f'The partition of I_{interval_index} does not cover its pullback set.'
             )
 
         if actual_rows['point_index'].duplicated().any():
             raise RuntimeError(
-                f'Một point được gán vào nhiều cluster trong I_{interval_index}.'
+                f'A point is assigned to several clusters in I_{interval_index}.'
             )
 
     return {
@@ -2116,7 +2113,7 @@ def run_single_synthetic_experiment(
     )
 
     t0 = time.perf_counter()
-    canonical_result = run_algorithm_2(
+    canonical_result = run_canonical_search(
         k=k,
         D0=D0,
         delta_D=DELTA_D,
@@ -2125,7 +2122,7 @@ def run_single_synthetic_experiment(
         em_max_iterations=EM_MAX_ITERATIONS,
         random_state=seed
     )
-    algorithm2_runtime = time.perf_counter() - t0
+    canonical_search_runtime = time.perf_counter() - t0
 
     t0 = time.perf_counter()
     expanded_result = build_feasible_expanded_projection(
@@ -2197,9 +2194,9 @@ def run_single_synthetic_experiment(
         'exclusive_capacity_deficit': capacity['exclusive_capacity_deficit'],
         'minimum_overlap_count': capacity['minimum_overlap_count'],
         'minimum_exclusive_count': capacity['minimum_exclusive_count'],
-        'lemma2_capacity_met': not (capacity['edge_capacity_deficit'] or capacity['exclusive_capacity_deficit']),
+        'capacity_conditions_met': not (capacity['edge_capacity_deficit'] or capacity['exclusive_capacity_deficit']),
         'D_final': canonical_result['D'],
-        'Algorithm2_iterations': canonical_result['outer_iteration'],
+        'CanonicalSearch_iterations': canonical_result['outer_iteration'],
         'Canonical_P_sep': canonical_result['P_sep'],
         'Canonical_P_bd': canonical_result['P_bd'],
         'rho': expanded_result['rho'],
@@ -2221,7 +2218,7 @@ def run_single_synthetic_experiment(
         'missing_edge_count': comparison['missing_edge_count'],
         'extra_edge_count': comparison['extra_edge_count'],
         'edge_mismatch_count': comparison['edge_mismatch_count'],
-        'Algorithm2_runtime_seconds': algorithm2_runtime,
+        'CanonicalSearch_runtime_seconds': canonical_search_runtime,
         'Expanded_projection_runtime_seconds': expanded_projection_runtime,
         'DMapper_runtime_seconds': dmapper_runtime,
         'runtime_seconds': total_runtime,
@@ -2237,7 +2234,7 @@ def generate_iris_admissible_target(
 ):
     if 150 % (3 * required_levels) != 0:
         raise ValueError(
-            'required_levels không thỏa 150 = 3kM với M nguyên.'
+            'required_levels does not satisfy 150 = 3kM with integer M.'
         )
 
     M = 150 // (3 * required_levels)
@@ -2268,7 +2265,7 @@ def generate_iris_admissible_target(
             }
 
     raise RuntimeError(
-        'Không tìm được target graph phù hợp với điều kiện Iris.'
+        'No target graph satisfying the Iris conditions was found.'
     )
 
 
@@ -2292,7 +2289,7 @@ def run_iris_feasibility_experiment(plot_result=True):
         levels=levels
     )
 
-    canonical_result = run_algorithm_2(
+    canonical_result = run_canonical_search(
         k=k,
         D0=D0,
         delta_D=DELTA_D,
@@ -2315,7 +2312,7 @@ def run_iris_feasibility_experiment(plot_result=True):
     )
 
     if len(expanded_result['projection_df']) != 150:
-        raise RuntimeError('Iris yêu cầu |X| = |Y| = 150.')
+        raise RuntimeError('Iris requires |X| = |Y| = 150.')
 
     Y_df = generate_iris_dataset_Y(
         projection_df=expanded_result['projection_df']
@@ -2352,7 +2349,7 @@ def run_iris_feasibility_experiment(plot_result=True):
                 'M': M,
                 '|Y|': 150,
                 'D_final': canonical_result['D'],
-                'Algorithm2_iterations': canonical_result['outer_iteration'],
+                'CanonicalSearch_iterations': canonical_result['outer_iteration'],
                 'rho': expanded_result['rho'],
                 'Expanded_P_sep': expanded_result['P_sep'],
                 'Expanded_P_bd': expanded_result['P_bd'],
@@ -2467,7 +2464,7 @@ def run_reference_suite():
                         '|Y|': np.nan,
                         'graph_density': np.nan,
                         'D_final': np.nan,
-                        'Algorithm2_iterations': np.nan,
+                        'CanonicalSearch_iterations': np.nan,
                         'Canonical_P_sep': np.nan,
                         'Canonical_P_bd': np.nan,
                         'rho': np.nan,
@@ -2487,7 +2484,7 @@ def run_reference_suite():
                         'missing_edge_count': np.nan,
                         'extra_edge_count': np.nan,
                         'edge_mismatch_count': np.nan,
-                        'Algorithm2_runtime_seconds': np.nan,
+                        'CanonicalSearch_runtime_seconds': np.nan,
                         'Expanded_projection_runtime_seconds': np.nan,
                         'DMapper_runtime_seconds': np.nan,
                         'runtime_seconds': total_runtime,
@@ -2660,19 +2657,19 @@ def run_reference_suite():
             iris_result['summary']
         )
 
-    if RUN_P1_SAMPLE_SIZE_STRESS:
-        run_p1_sample_size_stress_test()
+    if RUN_SAMPLE_SIZE:
+        run_sample_size_stress_test()
 
-    if RUN_P1_PERTURBATION_ROBUSTNESS:
-        run_p1_perturbation_robustness()
-
-
-    if RUN_P2_FINITE_BEHAVIOR:
-        run_p2_finite_behavior_analysis(results_df)
+    if RUN_PERTURBATION_ROBUSTNESS:
+        run_perturbation_robustness()
 
 
-    if RUN_P2_FAILURE_MODE_ANALYSIS:
-        run_p2_failure_mode_analysis()
+    if RUN_FINITE_BEHAVIOR:
+        run_finite_behavior_analysis(results_df)
+
+
+    if RUN_FAILURE_MODE_ANALYSIS:
+        run_failure_mode_analysis()
 
     return results_df
 
@@ -2826,8 +2823,8 @@ def run_single_sample_size_stress_trial(
             }
         )
 
-        stage = 'algorithm_2'
-        canonical_result = run_algorithm_2(
+        stage = 'canonical_search'
+        canonical_result = run_canonical_search(
             k=k,
             D0=D0,
             delta_D=DELTA_D,
@@ -2956,24 +2953,24 @@ def plot_sample_size_stress_results(summary_df):
     plt.legend(loc='lower right')
     plt.tight_layout()
     plt.savefig(
-        'p1_sample_size_success_rate.png',
+        'sample_size_success_rate.png',
         dpi=300,
         bbox_inches='tight'
     )
     show_plot_nonblocking(figure)
 
 
-def run_p1_sample_size_stress_test(
+def run_sample_size_stress_test(
     graph_sizes=None,
     ratios=None,
     runs_per_pair=None
 ):
     if graph_sizes is None:
-        graph_sizes = P1_SAMPLE_GRAPH_SIZES
+        graph_sizes = SAMPLE_SIZE_GRAPH_SIZES
     if ratios is None:
-        ratios = P1_SAMPLE_RATIOS
+        ratios = SAMPLE_SIZE_RATIOS
     if runs_per_pair is None:
-        runs_per_pair = P1_SAMPLE_RUNS_PER_PAIR
+        runs_per_pair = SAMPLE_SIZE_RUNS_PER_PAIR
 
     print('\n' + '=' * 90)
     print('SAMPLE-SIZE STRESS TEST')
@@ -3069,17 +3066,17 @@ def run_p1_sample_size_stress_test(
     )
     overall_df['success_rate_percent'] = 100.0 * overall_df['success_rate']
 
-    raw_df.to_csv('p1_sample_size_stress_raw.csv', index=False)
-    summary_df.to_csv('p1_sample_size_stress_summary.csv', index=False)
+    raw_df.to_csv('sample_size_raw.csv', index=False)
+    summary_df.to_csv('sample_size_summary.csv', index=False)
     overall_df.to_csv(
-        'p1_sample_size_stress_overall_summary.csv',
+        'sample_size_overall_summary.csv',
         index=False
     )
 
     plot_sample_size_stress_results(summary_df)
 
     show_dataframe(
-        'P1.1 SAMPLE-SIZE STRESS SUMMARY',
+        'SAMPLE-SIZE STRESS SUMMARY',
         summary_df
     )
 
@@ -3115,7 +3112,7 @@ def plot_perturbation_success_results(overall_df):
     plt.legend()
     plt.tight_layout()
     plt.savefig(
-        'p1_perturbation_success_rate.png',
+        'perturbation_success_rate.png',
         dpi=300,
         bbox_inches='tight'
     )
@@ -3148,7 +3145,7 @@ def plot_perturbation_margin_results(overall_df):
     plt.legend()
     plt.tight_layout()
     plt.savefig(
-        'p1_perturbation_margin.png',
+        'perturbation_margin.png',
         dpi=300,
         bbox_inches='tight'
     )
@@ -3156,17 +3153,17 @@ def plot_perturbation_margin_results(overall_df):
 
 
 # Perturbation experiment
-def run_p1_perturbation_robustness(
+def run_perturbation_robustness(
     graph_sizes=None,
     eta_values=None,
     seeds_per_eta=None
 ):
     if graph_sizes is None:
-        graph_sizes = P1_PERTURBATION_GRAPH_SIZES
+        graph_sizes = PERTURBATION_GRAPH_SIZES
     if eta_values is None:
-        eta_values = P1_ETA_VALUES
+        eta_values = ETA_VALUES
     if seeds_per_eta is None:
-        seeds_per_eta = P1_PERTURBATION_SEEDS_PER_ETA
+        seeds_per_eta = PERTURBATION_SEEDS_PER_ETA
 
     print('\n' + '=' * 90)
     print('PERTURBATION ROBUSTNESS')
@@ -3199,7 +3196,7 @@ def run_p1_perturbation_robustness(
         M = graph_stats['m_star']
         n_Y = 3 * k * M
 
-        canonical_result = run_algorithm_2(
+        canonical_result = run_canonical_search(
             k=k,
             D0=D0,
             delta_D=DELTA_D,
@@ -3453,13 +3450,13 @@ def run_p1_perturbation_robustness(
     overall_df['boundary_packet_rate_percent'] = 100.0 * overall_df['boundary_packet_rate']
     overall_df['center_exclusivity_rate_percent'] = 100.0 * overall_df['center_exclusivity_rate']
 
-    raw_df.to_csv('p1_perturbation_robustness_raw.csv', index=False)
+    raw_df.to_csv('perturbation_robustness_raw.csv', index=False)
     summary_df.to_csv(
-        'p1_perturbation_robustness_summary.csv',
+        'perturbation_robustness_summary.csv',
         index=False
     )
     overall_df.to_csv(
-        'p1_perturbation_robustness_overall_summary.csv',
+        'perturbation_robustness_overall_summary.csv',
         index=False
     )
 
@@ -3467,7 +3464,7 @@ def run_p1_perturbation_robustness(
     plot_perturbation_margin_results(overall_df)
 
     show_dataframe(
-        'P1.2 PERTURBATION ROBUSTNESS SUMMARY',
+        'PERTURBATION ROBUSTNESS SUMMARY',
         summary_df
     )
 
@@ -3508,7 +3505,7 @@ def run_fixed_graph_realization(
         'M': M,
         '|Y|': 3 * k * M,
         'D_final': np.nan,
-        'Algorithm2_iterations': np.nan,
+        'CanonicalSearch_iterations': np.nan,
         'rho': np.nan,
         'eta': np.nan,
         'Expanded_P_sep': np.nan,
@@ -3528,9 +3525,9 @@ def run_fixed_graph_realization(
         'runtime_seconds': np.nan
     }
 
-    stage = 'algorithm_2'
+    stage = 'canonical_search'
     try:
-        canonical_result = run_algorithm_2(
+        canonical_result = run_canonical_search(
             k=k,
             D0=D0,
             delta_D=DELTA_D,
@@ -3540,7 +3537,7 @@ def run_fixed_graph_realization(
             random_state=seed
         )
         result['D_final'] = canonical_result['D']
-        result['Algorithm2_iterations'] = canonical_result['outer_iteration']
+        result['CanonicalSearch_iterations'] = canonical_result['outer_iteration']
 
         stage = 'expanded_projection'
         if fixed_rho is None:
@@ -3694,7 +3691,7 @@ def evaluate_canonical_at_fixed_D(k, D, random_state=None):
     }
 
 
-def plot_algorithm2_margin_trajectories(trajectory_df):
+def plot_canonical_search_margin_trajectories(trajectory_df):
     if trajectory_df.empty:
         return
 
@@ -3783,7 +3780,7 @@ def plot_algorithm2_margin_trajectories(trajectory_df):
     plt.tight_layout()
 
     plt.savefig(
-        'p2_algorithm2_D_vs_margin.png',
+        'canonical_search_D_vs_margin.png',
         dpi=300,
         bbox_inches='tight'
     )
@@ -3805,7 +3802,7 @@ def plot_final_D_vs_k(finite_summary_df):
     plt.ylabel(r'Median final $D$')
     plt.tight_layout()
     plt.savefig(
-        'p2_final_D_vs_k.png',
+        'final_D_vs_k.png',
         dpi=300,
         bbox_inches='tight'
     )
@@ -3831,16 +3828,16 @@ def plot_margin_vs_aqs_p(success_df):
     plt.ylabel('AQS-selected p (log scale)')
     plt.tight_layout()
     plt.savefig(
-        'p2_margin_vs_AQS_p.png',
+        'margin_vs_AQS_p.png',
         dpi=300,
         bbox_inches='tight'
     )
     show_plot_nonblocking(figure)
 
 
-def run_p2_finite_behavior_analysis(results_df):
+def run_finite_behavior_analysis(results_df):
     print('\n' + '=' * 90)
-    print('FINITE BEHAVIOR OF ALGORITHM 2 / AQS')
+    print('FINITE BEHAVIOR OF THE CANONICAL SEARCH / AQS')
     print('=' * 90)
 
     success_df = results_df[
@@ -3858,7 +3855,7 @@ def run_p2_finite_behavior_analysis(results_df):
 
     trajectory_rows = []
     for k in k_values:
-        result = run_algorithm_2(
+        result = run_canonical_search(
             k=k,
             D0=D0,
             delta_D=DELTA_D,
@@ -3885,8 +3882,8 @@ def run_p2_finite_behavior_analysis(results_df):
             median_final_D=('D_final', 'median'),
             q1_final_D=('D_final', lambda x: x.quantile(0.25)),
             q3_final_D=('D_final', lambda x: x.quantile(0.75)),
-            mean_algorithm2_iterations=('Algorithm2_iterations', 'mean'),
-            median_algorithm2_iterations=('Algorithm2_iterations', 'median'),
+            mean_canonical_search_iterations=('CanonicalSearch_iterations', 'mean'),
+            median_canonical_search_iterations=('CanonicalSearch_iterations', 'median'),
             median_expanded_margin=('Expanded_margin', 'median'),
             margin_q1=('Expanded_margin', lambda x: x.quantile(0.25)),
             margin_q3=('Expanded_margin', lambda x: x.quantile(0.75)),
@@ -3900,11 +3897,11 @@ def run_p2_finite_behavior_analysis(results_df):
 
     sensitivity_rows = []
     for k in k_values:
-        for d0 in P2_D0_VALUES:
-            for delta_d in P2_DELTA_D_VALUES:
+        for d0 in D0_GRID:
+            for delta_d in DELTA_D_GRID:
                 sensitivity_start = time.perf_counter()
                 try:
-                    result = run_algorithm_2(
+                    result = run_canonical_search(
                         k=k,
                         D0=d0,
                         delta_D=delta_d,
@@ -3925,7 +3922,7 @@ def run_p2_finite_behavior_analysis(results_df):
                             'D0': d0,
                             'Delta_D': delta_d,
                             'D_final': result['D'],
-                            'Algorithm2_iterations': result['outer_iteration'],
+                            'CanonicalSearch_iterations': result['outer_iteration'],
                             'P_sep': result['P_sep'],
                             'P_bd': result['P_bd'],
                             'final_margin': result['P_sep'] - result['P_bd'],
@@ -3944,7 +3941,7 @@ def run_p2_finite_behavior_analysis(results_df):
                             'D0': d0,
                             'Delta_D': delta_d,
                             'D_final': np.nan,
-                            'Algorithm2_iterations': np.nan,
+                            'CanonicalSearch_iterations': np.nan,
                             'P_sep': np.nan,
                             'P_bd': np.nan,
                             'final_margin': np.nan,
@@ -3960,28 +3957,28 @@ def run_p2_finite_behavior_analysis(results_df):
     sensitivity_df = pd.DataFrame(sensitivity_rows)
 
     trajectory_df.to_csv(
-        'p2_algorithm2_trajectory.csv',
+        'canonical_search_trajectory.csv',
         index=False
     )
     finite_summary_df.to_csv(
-        'p2_finite_behavior_summary.csv',
+        'finite_behavior_summary.csv',
         index=False
     )
     sensitivity_df.to_csv(
-        'p2_D0_DeltaD_sensitivity.csv',
+        'D0_DeltaD_sensitivity.csv',
         index=False
     )
 
-    plot_algorithm2_margin_trajectories(trajectory_df)
+    plot_canonical_search_margin_trajectories(trajectory_df)
     plot_final_D_vs_k(finite_summary_df)
     plot_margin_vs_aqs_p(success_df)
 
     show_dataframe(
-        'P2.1 FINITE BEHAVIOR SUMMARY',
+        'FINITE BEHAVIOR SUMMARY',
         finite_summary_df
     )
     show_dataframe(
-        'P2.1 D0 / DELTA_D SENSITIVITY',
+        'D0 / DELTA_D SENSITIVITY',
         sensitivity_df
     )
 
@@ -4012,21 +4009,21 @@ def make_non_bipartite_same_level_edge(vertices, edges, levels):
 
 
 # Controlled rejection diagnostics
-def run_p2_failure_mode_analysis(
+def run_failure_mode_analysis(
     graph_sizes=None,
     runs_per_size=None
 ):
     if graph_sizes is None:
-        graph_sizes = P2_FAILURE_GRAPH_SIZES
+        graph_sizes = FAILURE_GRAPH_SIZES
     if runs_per_size is None:
-        runs_per_size = P2_FAILURE_RUNS_PER_SIZE
+        runs_per_size = FAILURE_RUNS_PER_SIZE
 
     print('\n' + '=' * 90)
     print('CONTROLLED FAILURE-MODE ANALYSIS')
     print('=' * 90)
 
     rows = []
-    large_eta = 2.5 * max(P1_ETA_VALUES)
+    large_eta = 2.5 * max(ETA_VALUES)
 
     for n_vertices in graph_sizes:
         for run_id in range(1, runs_per_size + 1):
@@ -4119,7 +4116,7 @@ def run_p2_failure_mode_analysis(
             rows.append(boundary_record)
 
 
-            canonical_result = run_algorithm_2(
+            canonical_result = run_canonical_search(
                 k=k,
                 D0=D0,
                 delta_D=DELTA_D,
@@ -4182,7 +4179,7 @@ def run_p2_failure_mode_analysis(
 
             fixed_D_result = evaluate_canonical_at_fixed_D(
                 k=k,
-                D=P2_D0_VALUES[0],
+                D=D0_GRID[0],
                 random_state=seed
             )
             d_condition_failed = bool(
@@ -4204,7 +4201,7 @@ def run_p2_failure_mode_analysis(
                     'k': k,
                     'm_star': m_star,
                     'M': m_star,
-                    'D': P2_D0_VALUES[0],
+                    'D': D0_GRID[0],
                     'rho': np.nan,
                     'eta': np.nan,
                     'separation_margin': fixed_D_result['margin'],
@@ -4311,7 +4308,7 @@ def run_p2_failure_mode_analysis(
             else:
                 modified_edges = edges
                 nonbipartite_error = (
-                    'Không tìm được cặp vertices cùng level để tạo '
+                    'No pair of same-level vertices found to create '
                     'illustrative non-bipartite target.'
                 )
 
@@ -4392,17 +4389,17 @@ def run_p2_failure_mode_analysis(
             100.0 * summary_df['isomorphism_rate']
         )
 
-    raw_df.groupby(['failure_mode', 'failure_stage'], dropna=False).size().rename('runs').reset_index().to_csv('p2_failure_modes_stage_counts.csv', index=False)
+    raw_df.groupby(['failure_mode', 'failure_stage'], dropna=False).size().rename('runs').reset_index().to_csv('failure_modes_stage_counts.csv', index=False)
     raw_df.to_csv(
-        'p2_failure_modes_raw.csv',
+        'failure_modes_raw.csv',
         index=False
     )
     summary_df.to_csv(
-        'p2_failure_modes_summary.csv',
+        'failure_modes_summary.csv',
         index=False
     )
     show_dataframe(
-        'P2.3 FAILURE-MODE SUMMARY',
+        'FAILURE-MODE SUMMARY',
         summary_df
     )
 
@@ -4484,7 +4481,7 @@ def run_paired_realization(vertices, edges, levels, seed, graph_id, size, method
         "sample_budget_C": budget,
         "|Y|": result["|Y|"],
         "D_final": result["D_final"],
-        "Algorithm2_iterations": result["Algorithm2_iterations"],
+        "CanonicalSearch_iterations": result["CanonicalSearch_iterations"],
         "rho": result["rho"],
         "Expanded_margin": result["Expanded_margin"],
         "AQS_p": result["AQS_p"],
@@ -4579,7 +4576,7 @@ def plot_paired_comparison(paired, summary, outdir):
     ax.set_xlabel("Number of target vertices |V|")
     ax.set_ylabel("Budget ratio: BFS original / two-part")
     fig.tight_layout()
-    fig.savefig(outdir / "work4_budget_ratio_boxplot.png", dpi=250, bbox_inches="tight")
+    fig.savefig(outdir / "stratification_budget_ratio_boxplot.png", dpi=250, bbox_inches="tight")
     show_plot_nonblocking(fig)
 
     fig, ax = plt.subplots(figsize=(8, 5))
@@ -4590,7 +4587,7 @@ def plot_paired_comparison(paired, summary, outdir):
     ax.set_ylabel("Median realization runtime (s)")
     ax.legend()
     fig.tight_layout()
-    fig.savefig(outdir / "work4_runtime_by_method.png", dpi=250, bbox_inches="tight")
+    fig.savefig(outdir / "stratification_runtime_by_method.png", dpi=250, bbox_inches="tight")
     show_plot_nonblocking(fig)
 
     fig, ax = plt.subplots(figsize=(8, 5))
@@ -4602,12 +4599,12 @@ def plot_paired_comparison(paired, summary, outdir):
     ax.set_ylabel("Graph realization success (%)")
     ax.legend()
     fig.tight_layout()
-    fig.savefig(outdir / "work4_success_rate_by_method.png", dpi=250, bbox_inches="tight")
+    fig.savefig(outdir / "stratification_success_rate_by_method.png", dpi=250, bbox_inches="tight")
     show_plot_nonblocking(fig)
 
 
 def run_two_part_comparison(graph_sizes=(20, 60, 100), graphs_per_size=10):
-    output = Path("two_part_bfs")
+    output = Path("stratification")
     output.mkdir(parents=True, exist_ok=True)
     rows = []
     metadata = {
@@ -4615,7 +4612,7 @@ def run_two_part_comparison(graph_sizes=(20, 60, 100), graphs_per_size=10):
         "graph_sizes": graph_sizes,
         "graphs_per_size": graphs_per_size,
         "base_seed": BASE_SEED,
-        "graph_seed_formula": "BASE_SEED + 4000000 + n_vertices*10000 + graph_id (same graphs as P1.4)",
+        "graph_seed_formula": "BASE_SEED + 4000000 + n_vertices*10000 + graph_id ",
         "paired_target": True,
         "method_definitions": {
             "two_part": "deterministic bipartition with k=2",
@@ -4633,7 +4630,7 @@ def run_two_part_comparison(graph_sizes=(20, 60, 100), graphs_per_size=10):
         "scikit_learn": sklearn.__version__,
         "matplotlib": __import__("matplotlib").__version__,
     }
-    with (output / "work4_protocol.json").open("w", encoding="utf-8") as f:
+    with (output / "stratification_protocol.json").open("w", encoding="utf-8") as f:
         json.dump(metadata, f, indent=2, ensure_ascii=False)
 
     start = time.perf_counter()
@@ -4672,10 +4669,10 @@ def run_two_part_comparison(graph_sizes=(20, 60, 100), graphs_per_size=10):
     raw = pd.DataFrame(rows)
     paired = build_paired_records(raw)
     summary, compare = summarize_paired_comparison(raw, paired)
-    raw.to_csv(output / "work4_paired_raw.csv", index=False)
-    paired.to_csv(output / "work4_graph_pairs.csv", index=False)
-    summary.to_csv(output / "work4_summary_by_size_method.csv", index=False)
-    compare.to_csv(output / "work4_budget_comparison_summary.csv", index=False)
+    raw.to_csv(output / "stratification_paired_raw.csv", index=False)
+    paired.to_csv(output / "stratification_graph_pairs.csv", index=False)
+    summary.to_csv(output / "stratification_summary_by_size_method.csv", index=False)
+    compare.to_csv(output / "stratification_budget_comparison_summary.csv", index=False)
     plot_paired_comparison(paired, summary, output)
     print("\n=== SUMMARY BY METHOD ===")
     print(summary[["|V|", "method", "trials", "successes", "success_rate_percent",
@@ -4743,8 +4740,8 @@ def write_reproducibility_manifest(experiment, smoke=False):
 
 # Command-line entry point
 def main():
-    global RUN_IRIS_EXPERIMENT, RUN_P1_SAMPLE_SIZE_STRESS, RUN_P1_PERTURBATION_ROBUSTNESS
-    global RUN_P2_FINITE_BEHAVIOR, RUN_P2_FAILURE_MODE_ANALYSIS
+    global RUN_IRIS_EXPERIMENT, RUN_SAMPLE_SIZE, RUN_PERTURBATION_ROBUSTNESS
+    global RUN_FINITE_BEHAVIOR, RUN_FAILURE_MODE_ANALYSIS
     parser = argparse.ArgumentParser(description='D-Mapper graph realization experiments')
     parser.add_argument('--experiment', choices=['all', 'baseline', 'sample-size', 'perturbation', 'two-part', 'finite', 'iris', 'failure', 'manifest'], default='all')
     parser.add_argument('--output-dir', type=Path)
@@ -4762,23 +4759,23 @@ def main():
             run_reference_suite()
             run_two_part_comparison()
         elif experiment == 'baseline':
-            RUN_IRIS_EXPERIMENT = RUN_P1_SAMPLE_SIZE_STRESS = RUN_P1_PERTURBATION_ROBUSTNESS = False
-            RUN_P2_FINITE_BEHAVIOR = RUN_P2_FAILURE_MODE_ANALYSIS = False
+            RUN_IRIS_EXPERIMENT = RUN_SAMPLE_SIZE = RUN_PERTURBATION_ROBUSTNESS = False
+            RUN_FINITE_BEHAVIOR = RUN_FAILURE_MODE_ANALYSIS = False
             run_reference_suite()
         elif experiment == 'sample-size':
-            run_p1_sample_size_stress_test()
+            run_sample_size_stress_test()
         elif experiment == 'perturbation':
-            run_p1_perturbation_robustness()
+            run_perturbation_robustness()
         elif experiment == 'two-part':
             run_two_part_comparison()
         elif experiment == 'finite':
             if baseline_csv is None:
                 parser.error('--baseline-csv is required for the finite analysis.')
-            run_p2_finite_behavior_analysis(pd.read_csv(baseline_csv))
+            run_finite_behavior_analysis(pd.read_csv(baseline_csv))
         elif experiment == 'iris':
             run_iris_feasibility_experiment()
         elif experiment == 'failure':
-            run_p2_failure_mode_analysis()
+            run_failure_mode_analysis()
     finally:
         write_reproducibility_manifest(experiment, False)
         print(f'Results directory: {output}')

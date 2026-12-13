@@ -1,4 +1,0 @@
-|V|,graphs,median_cost_ratio_bfs_original,median_cost_ratio_bfs_min,bfs_original_cheaper_rate,bfs_min_cheaper_rate,median_runtime_ratio_bfs_original,median_runtime_ratio_bfs_min,bfs_original_cheaper_percent,bfs_min_cheaper_percent
-20,10,0.8722826086956521,0.75,0.6,1.0,7.971520165053278,7.415919352832082,60.0,100.0
-60,10,0.8318181818181818,0.8090909090909091,0.7,1.0,4.942514554880336,4.599943443836792,70.0,100.0
-100,10,0.7936623125302371,0.7936623125302371,0.8,0.8,3.832414818658387,3.7679830797400267,80.0,80.0
