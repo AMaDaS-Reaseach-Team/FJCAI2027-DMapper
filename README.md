@@ -8,7 +8,7 @@ Code and trial-level records for the paper, prepared for FJCAI 2027.
 
     pip install -r requirements.txt
 
-The records in `results/` were produced with Python 3.10.12 and the versions in `requirements.txt`.
+Except for the runtime records (see below), the files in `results/` were produced with Python 3.10.12 and the versions in `requirements.txt`.
 
 ## Run
 
@@ -37,5 +37,8 @@ so all requested ratios are evaluated on the same 30 graphs per graph size.
 | Iris | `iris_feasibility_summary.csv` |
 | Disconnected targets (30 runs) | `disconnected_targets_raw.csv` |
 
-Runtimes depend on the machine and will differ from those in the paper.
+The runtime records behind Tables I and II (`graph_benchmark_200_runs_*.csv` and `stratification/`)
+were measured on a MacBook Air (Apple M3, 16 GB RAM, macOS) with Python 3.11.15, NumPy 1.26.4,
+SciPy 1.16.3, scikit-learn 1.7.2, pandas 3.0.4, NetworkX 3.6 and Matplotlib 3.10.7.
+Runtimes on other machines will differ.
 A few secondary diagnostic columns (capacity deficits, EM iteration counts) can also differ slightly across platforms.
