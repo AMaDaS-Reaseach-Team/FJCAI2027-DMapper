@@ -1,2 +1,0 @@
-|V|,|E|,k,n_max,ell_max,m_star,M,|Y|,D_final,CanonicalSearch_iterations,rho,Expanded_P_sep,Expanded_P_bd,Expanded_margin,AQS_p,AQS_iterations,runtime_seconds,realization_success,isomorphic,edge_mismatch_count,target_seed,edge_capacity_deficit,exclusive_capacity_deficit
-10,10,5,5,5,5,10,150,4.0,2,0.1,4.829388694738584,3.5473264463497176,1.2820622483888662,1.908152290884841e-06,1,0.03861754200079304,True,True,0,314159,0,0

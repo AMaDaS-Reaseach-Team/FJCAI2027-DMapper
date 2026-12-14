@@ -1,8 +1,0 @@
-failure_mode,failure_stage,runs
-D_not_large_enough,canonical_separation,30
-M_below_m_star_all_overlap,,30
-M_below_m_star_boundary_packet,target_aware_partition_and_nerve,30
-non_bipartite_out_of_scope,graph_stratification,30
-rho_too_large,boundary_packet_containment,23
-rho_too_large,separation,7
-sample_size_not_divisible_by_3k,dataset_and_filter,30
