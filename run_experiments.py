@@ -1,37 +1,26 @@
-"""Experiments of Section IV: bipartite graph realization with D-Mapper on the Digits data.
+"""Numerical experiments of the paper
+"Constructive Bipartite Graph Realization with Distribution-Guided Mapper".
 
 Run:  python run_experiments.py
 """
-import os
-
-for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
-    os.environ[_v] = "1"
-
 import csv
 import math
-import platform
-import statistics
-import time
 from pathlib import Path
 
 import networkx as nx
 import numpy as np
-import scipy
-import sklearn
-from scipy.stats import norm
 from sklearn.datasets import load_digits
 from sklearn.mixture import GaussianMixture
 
 ROOT = Path(__file__).resolve().parent
-GRAPHS = {"graph_10": (8, 1), "graph_50": (38, 1)}  # graph file -> BFS roots
+GRAPHS = {"A": (8, 1), "B": (38, 1)}  # target graphs G_A, G_B -> BFS roots
 D_START, D_TRIALS = 3, 100
 RHO_START, RHO_TRIALS = 0.1, 30
 SEED = 2026
-TIMING_RUNS = 10
 
 
 def load_graph(name):
-    with open(ROOT / "data" / f"{name}.csv", newline="") as fh:
+    with open(ROOT / "data" / f"graph_{name}.csv", newline="") as fh:
         return nx.Graph((int(r["u"]), int(r["v"])) for r in csv.DictReader(fh))
 
 
@@ -150,7 +139,7 @@ def realize(G, root, Y):
     built = {frozenset(e) for e in mapper.edges}
     return {
         "V": G.number_of_nodes(), "E": G.number_of_edges(), "root": root, "k": k, "m_star": m_star,
-        "M": M, "N": len(Y), "D": D, "p0": float(2 * norm.sf(t)),
+        "M": M, "N": len(Y), "D": D,
         "mismatch": len(target ^ built), "isomorphic": nx.is_isomorphic(G, mapper),
     }
 
@@ -164,14 +153,14 @@ def common_sample_size(G, roots):
     return N
 
 
-def rejected_cases(G, X):
-    print("\nRejected case 1 (separation): 10-vertex graph, root 1, D = 3")
+def illustrative_cases(G, X):
+    print("\nSeparation: G_A, root v1, first trial D = 3")
     k = bfs_structure(G, 1)[0]
     x = canonical_sample(k, 3)
     ok, B, S = separation(x, *fit_gmm(x, k, 3))
     print(f"  ordering ok = {ok}, B = {B:.4f}, S = {S:.4f}, B < S = {B < S}")
 
-    print("Rejected case 2 (capacity): 10-vertex graph, root 8, D = 4, M = 1, N = 18")
+    print("\nCapacity: G_A, root v8, D = 4, M = 1, N = 18")
     k, levels, edges, m_star = bfs_structure(G, 8)
     f = rank_filter(X[: 3 * k], expanded_sample(k, 4, 1, RHO_START))
     mu, sigma = fit_gmm(f, k, 4)
@@ -184,37 +173,26 @@ def rejected_cases(G, X):
 
 def main():
     X = load_digits().data
-    print(f"Python {platform.python_version()}, NumPy {np.__version__}, SciPy {scipy.__version__}, "
-          f"scikit-learn {sklearn.__version__}, NetworkX {nx.__version__}")
-    print(f"{platform.platform()} ({platform.machine()}), 1 thread, median of {TIMING_RUNS} runs\n")
-
     rows = []
     for name, roots in GRAPHS.items():
         G = load_graph(name)
         assert nx.is_connected(G) and nx.is_bipartite(G)
         N = common_sample_size(G, roots)
         for root in roots:
-            realize(G, root, X[:N])  # warm-up, not timed
-            times = []
-            for _ in range(TIMING_RUNS):
-                start = time.perf_counter()
-                row = realize(G, root, X[:N])
-                times.append(time.perf_counter() - start)
-            row["seconds"] = round(statistics.median(times), 3)
-            rows.append(row)
+            rows.append({"graph": f"G_{name}", **realize(G, root, X[:N])})
 
     header = list(rows[0])
-    print("  ".join(f"{h:>10}" for h in header))
+    print("".join(f"{h:>11}" for h in header))
     for row in rows:
-        print("  ".join(f"{row[h]:>10.3g}" if h == "p0" else f"{str(row[h]):>10}" for h in header))
+        print("".join(f"{str(row[h]):>11}" for h in header))
 
     (ROOT / "results").mkdir(exist_ok=True)
-    with open(ROOT / "results" / "table1.csv", "w", newline="") as fh:
+    with open(ROOT / "results" / "realization_results.csv", "w", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=header)
         writer.writeheader()
         writer.writerows(rows)
 
-    rejected_cases(load_graph("graph_10"), X)
+    illustrative_cases(load_graph("A"), X)
 
 
 if __name__ == "__main__":

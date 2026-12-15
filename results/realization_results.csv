@@ -1,0 +1,5 @@
+graph,V,E,root,k,m_star,M,N,D,mismatch,isomorphic
+G_A,10,9,8,6,4,5,90,4,0,True
+G_A,10,9,1,5,4,6,90,4,0,True
+G_B,50,63,38,7,14,36,756,4,0,True
+G_B,50,63,1,9,22,28,756,4,0,True
